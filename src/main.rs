@@ -3,7 +3,7 @@ mod day1;
 fn main() {
     let chosen_day: u32 = std::env::args()
         .nth(1)
-        .expect("The program requires the first argument to be a number")
+        .expect("The first argument is not given")
         .parse()
         .expect("Expected argument to be a signed int");
 
