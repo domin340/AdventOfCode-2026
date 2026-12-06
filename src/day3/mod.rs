@@ -41,7 +41,12 @@ fn find_natural_tree_squares(map: &TreeMap) -> usize {
 }
 
 struct TreeMap {
-    // this could be just String, but then you need to know the newline length
+    /// This property could be optimized by making it a `&str` and owning another property
+    /// called line_width that is the length of the line including newlines.
+    /// Then calculate rows offset using line_width instead of width.
+    ///
+    /// However, having it as a String is just much simpler to grasp and
+    /// I don't waste time on writing more boilerplate code to make it.
     rows: Vec<String>,
     width: usize,
 }
