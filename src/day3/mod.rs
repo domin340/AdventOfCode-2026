@@ -1,21 +1,77 @@
 pub fn run() {
     let map = TreeMap::try_from_file("./puzzles/day03.txt").unwrap();
+    let squares = find_natural_tree_squares(&map);
+    println!("part 1 solution is: {squares}");
+}
+
+const TREE_BYTE: u8 = b'#';
+
+fn find_natural_tree_squares(map: &TreeMap) -> usize {
+    let mut squares = 0;
+
+    for (row_idx, row) in map.rows().enumerate() {
+        for tree_idx in row
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, &cell)| if cell == TREE_BYTE { Some(idx) } else { None })
+        {
+            // another tree close by and start from the next character
+            let start_idx = tree_idx.saturating_add(1).min(map.width());
+            let trees_onward_iter = row
+                .iter()
+                .enumerate()
+                .skip(start_idx)
+                .filter_map(|(idx, &cell)| if cell == TREE_BYTE { Some(idx) } else { None });
+
+            for another_tree_idx in trees_onward_iter {
+                // found the tree, check whether it also exists in 2 more positions
+                let distance = another_tree_idx - tree_idx;
+
+                if let Some(target_row) = map.row(row_idx + distance)
+                    && target_row[tree_idx] == TREE_BYTE
+                    && target_row[another_tree_idx] == TREE_BYTE
+                {
+                    squares += 1;
+                }
+            }
+        }
+    }
+
+    squares
 }
 
 struct TreeMap {
-    s: String,
+    // this could be just String, but then you need to know the newline length
+    rows: Vec<String>,
     width: usize,
 }
 
 impl TreeMap {
-    fn new(s: String, width: usize) -> Self {
-        Self { s, width }
+    fn new(s: &str, width: usize) -> Self {
+        let rows = s.lines().map(String::from).collect();
+        Self { rows, width }
+    }
+
+    fn width(&self) -> usize {
+        self.width
+    }
+
+    fn rows(&self) -> impl Iterator<Item = &[u8]> {
+        self.rows.iter().map(|v| v.as_bytes())
     }
 
     fn try_from_file(path: &str) -> std::io::Result<Self> {
         let s = std::fs::read_to_string(path)?;
         let map_width = s.lines().next().unwrap().len();
-        Ok(Self::new(s, map_width))
+        Ok(Self::new(&s, map_width))
+    }
+
+    fn row(&self, n: usize) -> Option<&[u8]> {
+        self.rows.get(n).map(|v| v.as_bytes())
+    }
+
+    fn cell(&self, row: usize, column: usize) -> Option<&u8> {
+        self.row(row)?.get(column)
     }
 }
 
@@ -23,7 +79,7 @@ impl std::ops::Index<usize> for TreeMap {
     type Output = [u8];
 
     fn index(&self, index: usize) -> &Self::Output {
-        self.row(index)
+        self.row(index).unwrap()
     }
 }
 
@@ -31,27 +87,6 @@ impl std::ops::Index<(usize, usize)> for TreeMap {
     type Output = u8;
 
     fn index(&self, index: (usize, usize)) -> &Self::Output {
-        self.cell(index.0, index.1)
+        self.cell(index.0, index.1).unwrap()
     }
-}
-
-impl Rows for TreeMap {
-    type Cell = u8;
-
-    fn row(&self, n: usize) -> &[Self::Cell] {
-        let offset = self.width * n;
-        self.s[offset..(offset + self.width)].as_bytes()
-    }
-
-    fn cell(&self, row: usize, column: usize) -> &Self::Cell {
-        let offset = self.width * row;
-        &self.s.as_bytes()[offset + column]
-    }
-}
-
-trait Rows {
-    type Cell;
-
-    fn row(&self, n: usize) -> &[Self::Cell];
-    fn cell(&self, row: usize, column: usize) -> &Self::Cell;
 }
