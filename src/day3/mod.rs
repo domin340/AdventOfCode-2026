@@ -47,8 +47,10 @@ struct TreeMap {
 }
 
 impl TreeMap {
-    fn new(s: &str, width: usize) -> Self {
-        let rows = s.lines().map(String::from).collect();
+    fn new(s: &str) -> Self {
+        assert!(!s.is_empty(), "given str mustn't be empty");
+        let rows: Vec<String> = s.lines().map(String::from).collect();
+        let width = rows[0].len();
         Self { rows, width }
     }
 
@@ -62,8 +64,7 @@ impl TreeMap {
 
     fn try_from_file(path: &str) -> std::io::Result<Self> {
         let s = std::fs::read_to_string(path)?;
-        let map_width = s.lines().next().unwrap().len();
-        Ok(Self::new(&s, map_width))
+        Ok(Self::new(&s))
     }
 
     fn row(&self, n: usize) -> Option<&[u8]> {
